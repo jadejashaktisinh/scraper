@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Web to PDF Converter</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .container { max-width: 500px; margin: 0 auto; }
+        input { width: 100%; padding: 10px; margin-bottom: 10px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: #007BFF; color: white; border: none; cursor: pointer; }
+        button:disabled { background: #ccc; }
+        #status { margin-top: 10px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Web Images to PDF</h2>
+    <input type="text" id="url-input" placeholder="Enter URL (e.g. https://example.com)" />
+    <input type="text" id="fname-input" placeholder="Filename (optional)" />
+    <button id="submit-btn">Generate PDF</button>
+    <div id="status"></div>
+</div>
+
+<script>
+    const urlInput = document.getElementById('url-input');
+    const fnameInput = document.getElementById('fname-input');
+    const btn = document.getElementById('submit-btn');
+    const status = document.getElementById('status');
+
+    btn.addEventListener('click', async () => {
+        const url = urlInput.value;
+        let filename = fnameInput.value || 'output';
+        if (!filename.endsWith('.pdf')) filename += '.pdf';
+
+        if (!url) return alert("Please enter a URL");
+
+        // UI Loading State
+        btn.disabled = true;
+        btn.innerText = "Processing... (This may take a while)";
+        status.innerText = "Server is scrolling and scraping images...";
+
+        try {
+            // Send request to your local backend
+            const response = await fetch('https://scraper-server-klyj.onrender.com/create-pdf', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ targetUrl: url })
+            });
+
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.error || 'Server Error');
+            }
+
+            // Convert response to Blob (file)
+            const blob = await response.blob();
+
+            // Create a hidden link to trigger download
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = downloadUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+
+            status.innerText = "Done! Download started. Check in Downloads";
+
+        } catch (error) {
+            console.error(error);
+            status.innerText = "Error: " + error.message;
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Generate PDF";
+        }
+    });
+</script>
+
+</body>
+</html>
